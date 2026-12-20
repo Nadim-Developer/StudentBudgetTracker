@@ -14,78 +14,9 @@ html[data-large-text="true"] {
   font-size: 20px;
 }
 
-/* High-contrast toggle: stronger text and borders. */
-html[data-high-contrast="true"] body {
-  @apply bg-white text-black;
-}
-
-html[data-high-contrast="true"] .text-slate-500,
-html[data-high-contrast="true"] .text-slate-600 {
-  color: #1e293b;
-}
-
-html[data-high-contrast="true"] .border-slate-200,
-html[data-high-contrast="true"] .border-slate-300 {
-  border-color: #0f172a;
-}
-
-html[data-high-contrast="true"] .bg-slate-50 {
-  background-color: #ffffff;
-}
-
 body {
   @apply bg-slate-50 text-slate-900 antialiased;
   min-height: 100dvh;
-}
-
-/* Dark mode toggle: overrides the most common light surfaces. */
-html[data-dark-mode="true"] body {
-  background-color: #0f172a;
-  color: #e2e8f0;
-}
-
-html[data-dark-mode="true"] .bg-white,
-html[data-dark-mode="true"] .bg-slate-50,
-html[data-dark-mode="true"] .bg-white\/95 {
-  background-color: #1e293b;
-}
-
-html[data-dark-mode="true"] .bg-slate-100 {
-  background-color: #334155;
-}
-
-html[data-dark-mode="true"] .text-slate-900,
-html[data-dark-mode="true"] .text-slate-800,
-html[data-dark-mode="true"] .text-slate-700 {
-  color: #e2e8f0;
-}
-
-html[data-dark-mode="true"] .text-slate-600,
-html[data-dark-mode="true"] .text-slate-500 {
-  color: #94a3b8;
-}
-
-html[data-dark-mode="true"] .border-slate-200,
-html[data-dark-mode="true"] .border-slate-300 {
-  border-color: #334155;
-}
-
-html[data-dark-mode="true"] input,
-html[data-dark-mode="true"] select,
-html[data-dark-mode="true"] textarea {
-  background-color: #0f172a;
-  color: #e2e8f0;
-}
-
-html[data-dark-mode="true"] nav {
-  background-color: #1e293b;
-}
-
-html[data-dark-mode="true"] .bg-emerald-50,
-html[data-dark-mode="true"] .bg-amber-50,
-html[data-dark-mode="true"] .bg-red-50,
-html[data-dark-mode="true"] .bg-violet-100 {
-  background-color: #1e293b;
 }
 
 /* Minimum 48px tap targets everywhere. */
@@ -110,10 +41,6 @@ select {
   outline-offset: 2px;
 }
 
-html[data-high-contrast="true"] :focus-visible {
-  outline-color: #000000;
-}
-
 ::selection {
   background: #bbf7d0;
 }
@@ -134,4 +61,242 @@ html[data-high-contrast="true"] :focus-visible {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ---------------------------------------------------------------------------
+   HIGH CONTRAST (light scheme only; dark mode wins when both are enabled)
+   Black text on white, black borders. Tone backgrounds stay tinted.
+--------------------------------------------------------------------------- */
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) body {
+  background-color: #ffffff;
+  color: #000000;
+}
+
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .bg-white,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .bg-slate-50,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .bg-slate-100,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .bg-white\/95 {
+  background-color: #ffffff;
+}
+
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .text-slate-400,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .text-slate-500,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .text-slate-600,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .text-slate-700,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .text-emerald-700,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .text-emerald-800,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .text-emerald-900,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .text-amber-700,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .text-amber-800,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .text-amber-900,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .text-red-700,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .text-red-800,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .text-red-900,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .text-violet-800,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .text-violet-900 {
+  color: #000000;
+}
+
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .border-slate-200,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .border-slate-300,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .border-emerald-200,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .border-emerald-300,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .border-amber-200,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .border-amber-300,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .border-red-200,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) .border-red-300 {
+  border-color: #000000;
+}
+
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) input,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) select,
+html[data-high-contrast="true"]:not([data-dark-mode="true"]) textarea {
+  border-color: #000000;
+}
+
+html[data-high-contrast="true"] :focus-visible {
+  outline-color: #000000;
+}
+
+/* ---------------------------------------------------------------------------
+   DARK MODE
+   Every light surface gets a matching light text colour, so no label disappears.
+--------------------------------------------------------------------------- */
+html[data-dark-mode="true"] {
+  color-scheme: dark;
+}
+
+html[data-dark-mode="true"] body {
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
+
+/* Surfaces */
+html[data-dark-mode="true"] .bg-white,
+html[data-dark-mode="true"] .bg-white\/95 {
+  background-color: #1e293b;
+}
+
+html[data-dark-mode="true"] .bg-white\/80 {
+  background-color: rgba(30, 41, 59, 0.85);
+}
+
+html[data-dark-mode="true"] .bg-slate-50 {
+  background-color: #172033;
+}
+
+html[data-dark-mode="true"] .bg-slate-100 {
+  background-color: #243244;
+}
+
+html[data-dark-mode="true"] .bg-slate-200 {
+  background-color: #334155;
+}
+
+html[data-dark-mode="true"] .bg-slate-300 {
+  background-color: #475569;
+}
+
+html[data-dark-mode="true"] nav {
+  background-color: #1e293b;
+}
+
+/* Text */
+html[data-dark-mode="true"] .text-slate-900,
+html[data-dark-mode="true"] .text-slate-800,
+html[data-dark-mode="true"] .text-slate-700 {
+  color: #e2e8f0;
+}
+
+html[data-dark-mode="true"] .text-slate-600,
+html[data-dark-mode="true"] .text-slate-500 {
+  color: #94a3b8;
+}
+
+html[data-dark-mode="true"] .text-slate-400 {
+  color: #64748b;
+}
+
+/* Borders and dividers */
+html[data-dark-mode="true"] .border-slate-100,
+html[data-dark-mode="true"] .border-slate-200,
+html[data-dark-mode="true"] .border-slate-300 {
+  border-color: #334155;
+}
+
+html[data-dark-mode="true"] .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html[data-dark-mode="true"] .divide-y > :not([hidden]) ~ :not([hidden]) {
+  border-color: #334155;
+}
+
+/* Inputs */
+html[data-dark-mode="true"] input,
+html[data-dark-mode="true"] select,
+html[data-dark-mode="true"] textarea {
+  background-color: #0f172a;
+  color: #e2e8f0;
+  border-color: #334155;
+}
+
+html[data-dark-mode="true"] input::placeholder,
+html[data-dark-mode="true"] textarea::placeholder {
+  color: #64748b;
+}
+
+/* Emerald tones */
+html[data-dark-mode="true"] .bg-emerald-50 {
+  background-color: #064e3b;
+}
+
+html[data-dark-mode="true"] .bg-emerald-100 {
+  background-color: #065f46;
+}
+
+html[data-dark-mode="true"] .text-emerald-900 {
+  color: #d1fae5;
+}
+
+html[data-dark-mode="true"] .text-emerald-800 {
+  color: #a7f3d0;
+}
+
+html[data-dark-mode="true"] .text-emerald-700 {
+  color: #6ee7b7;
+}
+
+html[data-dark-mode="true"] .border-emerald-200,
+html[data-dark-mode="true"] .border-emerald-300,
+html[data-dark-mode="true"] .border-emerald-700 {
+  border-color: #065f46;
+}
+
+/* Amber tones */
+html[data-dark-mode="true"] .bg-amber-50 {
+  background-color: #451a03;
+}
+
+html[data-dark-mode="true"] .bg-amber-100 {
+  background-color: #78350f;
+}
+
+html[data-dark-mode="true"] .text-amber-900 {
+  color: #fde68a;
+}
+
+html[data-dark-mode="true"] .text-amber-800 {
+  color: #fcd34d;
+}
+
+html[data-dark-mode="true"] .text-amber-700 {
+  color: #fbbf24;
+}
+
+html[data-dark-mode="true"] .border-amber-200,
+html[data-dark-mode="true"] .border-amber-300 {
+  border-color: #78350f;
+}
+
+/* Red tones */
+html[data-dark-mode="true"] .bg-red-50 {
+  background-color: #450a0a;
+}
+
+html[data-dark-mode="true"] .bg-red-100 {
+  background-color: #7f1d1d;
+}
+
+html[data-dark-mode="true"] .text-red-900 {
+  color: #fecaca;
+}
+
+html[data-dark-mode="true"] .text-red-800 {
+  color: #fca5a5;
+}
+
+html[data-dark-mode="true"] .text-red-700 {
+  color: #f87171;
+}
+
+html[data-dark-mode="true"] .border-red-200,
+html[data-dark-mode="true"] .border-red-300 {
+  border-color: #7f1d1d;
+}
+
+/* Violet tones */
+html[data-dark-mode="true"] .bg-violet-50,
+html[data-dark-mode="true"] .bg-violet-100 {
+  background-color: #2e1065;
+}
+
+html[data-dark-mode="true"] .text-violet-900 {
+  color: #ede9fe;
+}
+
+html[data-dark-mode="true"] .text-violet-800 {
+  color: #ddd6fe;
+}
+
+/* Focus ring stays visible on dark surfaces. */
+html[data-dark-mode="true"] :focus-visible {
+  outline-color: #6ee7b7;
 }

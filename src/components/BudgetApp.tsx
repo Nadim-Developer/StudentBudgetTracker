@@ -260,12 +260,21 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
   const setGoals = (goals: SavingsGoal[]) => updateSettings({ goals });
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pb-28 pt-5">
-      <header className="mb-4">
-        <p className="text-sm font-semibold uppercase tracking-wide text-emerald-700">{t(lang, "appName")}</p>
-        <h1 className="mt-1 text-2xl font-extrabold leading-tight">{t(lang, "tagline")}</h1>
-        <p className="mt-1 text-[15px] text-slate-600">
-          {t(lang, "subtitle", { money: formatINR(summary.pocketMoney), days: daysLeftInMonth() })}
+    <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 pb-28 pt-5 md:px-8 md:pb-10">
+      <header className="mb-4 flex flex-col gap-2 md:mb-6 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-wide text-emerald-700">{t(lang, "appName")}</p>
+          <h1 className="mt-1 text-2xl font-extrabold leading-tight md:text-3xl">{t(lang, "tagline")}</h1>
+          <p className="mt-1 text-[15px] text-slate-600">
+            {t(lang, "subtitle", { money: formatINR(summary.pocketMoney), days: daysLeftInMonth() })}
+          </p>
+        </div>
+        <p className="hidden rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 md:block">
+          {new Date().toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+          })}
         </p>
       </header>
 
@@ -275,7 +284,7 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
         </p>
       ) : null}
 
-      <main className="flex-1 space-y-4">
+      <main className="flex-1 space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
         {tab === "home" ? (
           <>
             <AlertsBanner alerts={alerts} lang={lang} />
@@ -666,8 +675,12 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
 
       <footer className="mt-6 text-center text-sm text-slate-500">{t(lang, "footer.note")}</footer>
 
-      <nav aria-label="Main tabs" className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-xl">
+      {/* Mobile: bottom tab bar. Desktop (md+): pill tab bar at the top of the page. */}
+      <nav
+        aria-label="Main tabs"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 backdrop-blur md:static md:order-first md:mb-5 md:rounded-2xl md:border md:p-1.5 md:shadow-sm"
+      >
+        <div className="mx-auto flex w-full max-w-6xl gap-1 md:justify-start">
           {(
             [
               { id: "home", label: "nav.home", icon: "⌂" },
@@ -681,8 +694,10 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
               type="button"
               aria-current={tab === item.id ? "page" : undefined}
               onClick={() => setTab(item.id)}
-              className={`flex flex-1 flex-col items-center justify-center gap-0.5 py-2.5 text-sm font-semibold ${
-                tab === item.id ? "text-emerald-700" : "text-slate-500"
+              className={`flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-2.5 text-sm font-semibold md:flex-none md:flex-row md:gap-2 md:px-5 ${
+                tab === item.id
+                  ? "text-emerald-700 md:bg-emerald-50 md:text-emerald-900"
+                  : "text-slate-500 hover:text-slate-800"
               }`}
             >
               <span aria-hidden className="text-xl leading-none">

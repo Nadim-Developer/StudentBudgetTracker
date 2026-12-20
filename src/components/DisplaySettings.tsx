@@ -4,7 +4,7 @@ import { LANG_LABELS, t, type Lang } from "@/lib/i18n";
 import type { Preferences } from "@/lib/prefs";
 import type { L10nProps } from "./l10n";
 
-function Toggle({
+function Switch({
   id,
   label,
   on,
@@ -20,7 +20,7 @@ function Toggle({
   offLabel: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-1.5">
+    <div className="flex min-h-12 items-center justify-between gap-3 py-2">
       <span id={`${id}-label`} className="font-semibold">
         {label}
       </span>
@@ -31,11 +31,21 @@ function Toggle({
         aria-checked={on}
         aria-labelledby={`${id}-label`}
         onClick={onChange}
-        className={`min-w-24 rounded-full px-4 py-2.5 text-sm font-bold ${
-          on ? "bg-emerald-700 text-white" : "bg-slate-200 text-slate-700"
+        className={`relative flex h-12 w-24 shrink-0 items-center rounded-full border-2 px-1 transition-colors ${
+          on
+            ? "justify-end border-emerald-800 bg-emerald-600"
+            : "justify-start border-slate-400 bg-slate-200"
         }`}
       >
-        {on ? onLabel : offLabel}
+        <span className="sr-only">{on ? onLabel : offLabel}</span>
+        <span
+          aria-hidden
+          className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-extrabold shadow ${
+            on ? "bg-white text-emerald-800" : "bg-white text-slate-600"
+          }`}
+        >
+          {on ? "ON" : "OFF"}
+        </span>
       </button>
     </div>
   );
@@ -43,6 +53,9 @@ function Toggle({
 
 export function DisplaySettings({ prefs, onPrefsChange }: L10nProps & { onPrefsChange: (p: Preferences) => void }) {
   const { lang } = prefs;
+  const toggle = (key: "largeText" | "highContrast" | "darkMode") =>
+    onPrefsChange({ ...prefs, [key]: !prefs[key] });
+
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <h2 className="text-lg font-bold">{t(lang, "prefs.title")}</h2>
@@ -58,7 +71,9 @@ export function DisplaySettings({ prefs, onPrefsChange }: L10nProps & { onPrefsC
               aria-pressed={lang === code}
               onClick={() => onPrefsChange({ ...prefs, lang: code })}
               className={`rounded-xl border-2 px-4 py-3 font-semibold ${
-                lang === code ? "border-emerald-700 bg-emerald-50 text-emerald-900" : "border-slate-300 bg-white"
+                lang === code
+                  ? "border-emerald-700 bg-emerald-50 text-emerald-900"
+                  : "border-slate-300 bg-white text-slate-800"
               }`}
             >
               {LANG_LABELS[code]}
@@ -67,29 +82,29 @@ export function DisplaySettings({ prefs, onPrefsChange }: L10nProps & { onPrefsC
         </div>
       </div>
       <div className="mt-3 divide-y divide-slate-100">
-        <Toggle
-          id="large-text"
-          label={t(lang, "prefs.largeText")}
-          on={prefs.largeText}
-          onLabel={t(lang, "prefs.on")}
-          offLabel={t(lang, "prefs.off")}
-          onChange={() => onPrefsChange({ ...prefs, largeText: !prefs.largeText })}
-        />
-        <Toggle
-          id="high-contrast"
-          label={t(lang, "prefs.highContrast")}
-          on={prefs.highContrast}
-          onLabel={t(lang, "prefs.on")}
-          offLabel={t(lang, "prefs.off")}
-          onChange={() => onPrefsChange({ ...prefs, highContrast: !prefs.highContrast })}
-        />
-        <Toggle
+        <Switch
           id="dark-mode"
           label={t(lang, "prefs.dark")}
           on={prefs.darkMode}
           onLabel={t(lang, "prefs.on")}
           offLabel={t(lang, "prefs.off")}
-          onChange={() => onPrefsChange({ ...prefs, darkMode: !prefs.darkMode })}
+          onChange={() => toggle("darkMode")}
+        />
+        <Switch
+          id="high-contrast"
+          label={t(lang, "prefs.highContrast")}
+          on={prefs.highContrast}
+          onLabel={t(lang, "prefs.on")}
+          offLabel={t(lang, "prefs.off")}
+          onChange={() => toggle("highContrast")}
+        />
+        <Switch
+          id="large-text"
+          label={t(lang, "prefs.largeText")}
+          on={prefs.largeText}
+          onLabel={t(lang, "prefs.on")}
+          offLabel={t(lang, "prefs.off")}
+          onChange={() => toggle("largeText")}
         />
       </div>
     </section>

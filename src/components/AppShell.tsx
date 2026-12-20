@@ -37,10 +37,14 @@ export function AppShell() {
 
   if (!data || !prefs) {
     return (
-      <div className="mx-auto w-full max-w-xl px-4 py-10" aria-busy="true">
+      <div className="mx-auto w-full max-w-6xl px-4 py-10 md:px-8" aria-busy="true">
         <div className="h-6 w-40 animate-pulse rounded bg-slate-200" />
-        <div className="mt-3 h-32 animate-pulse rounded-2xl bg-slate-200" />
-        <div className="mt-3 h-48 animate-pulse rounded-2xl bg-slate-200" />
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          <div className="h-32 animate-pulse rounded-2xl bg-slate-200" />
+          <div className="h-32 animate-pulse rounded-2xl bg-slate-200" />
+          <div className="h-48 animate-pulse rounded-2xl bg-slate-200" />
+          <div className="h-48 animate-pulse rounded-2xl bg-slate-200" />
+        </div>
       </div>
     );
   }
