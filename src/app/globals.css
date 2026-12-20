@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
+}
+
+html {
+  font-size: 17px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+  min-height: 100dvh;
+}
+
+/* Minimum 48px tap targets everywhere. */
+button,
+[role="button"],
+a,
+input,
+select,
+textarea {
+  min-height: 48px;
+}
+
+input[type="date"],
+input[type="number"],
+select {
+  font-size: 1rem;
+}
+
+::selection {
+  background: #bbf7d0;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
