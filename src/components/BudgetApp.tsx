@@ -284,7 +284,9 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
         </p>
       ) : null}
 
-      <main className="flex-1 space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
+      {/* Mobile/tablet: single stacked column. Desktop: masonry-style columns so
+          cards pack tightly with a uniform gap and no empty holes under short cards. */}
+      <main className="flex-1 space-y-4 lg:columns-2 lg:gap-4 lg:space-y-0 [&>*]:break-inside-avoid [&>*]:mb-4 lg:[&>*:last-child]:mb-0">
         {tab === "home" ? (
           <>
             <AlertsBanner alerts={alerts} lang={lang} />
