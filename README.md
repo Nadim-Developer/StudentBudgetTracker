@@ -10,6 +10,15 @@ No login, no database: all data stays in your browser's localStorage.
 
 ## Features
 
+- **Smart insights**: month-end forecast, comparison with last month, a monthly report card (A-D) and a calendar heatmap.
+- **Savings goals**: named goals (e.g. "new earphones") with deposits, progress and months-to-go.
+- **What-if simulator**: "what if I spend Rs 800 more?" verdict before you actually spend it.
+- **Subscription audit**: detects spends that repeat every month and estimates their yearly cost.
+- **Starter budget templates**: 3 presets that fill pocket money, target and limits in one tap.
+- **Search, edit and undo**: filter your expenses, edit any entry, undo a delete.
+- **Quick re-add**: one tap to log a recent expense again.
+- **Backup and share**: JSON backup/restore and a shareable month summary.
+- **Dark mode**, plus the existing **Hindi / English, large text and high contrast** toggles.
 - **Setup card**: monthly pocket money, savings target and optional per-category and weekly limits.
 - **Expense tracking**: amount, category (Food, Travel, Entertainment, Subscriptions, Education, Other), note and date, with a deletable list.
 - **Smart SMS / UPI paste**: paste a bank message like `Rs 250.00 debited ... to SWIGGY` and the app extracts the amount, merchant and date, suggests a category and lets you confirm. The raw message is never stored.
@@ -47,7 +56,7 @@ the production build command for a local Windows issue.
 
 ```bash
 npm run typecheck   # tsc --noEmit
-npm test            # vitest: 55 tests (SMS parser, tips, plan, afford, streaks, CSV, chat)
+npm test            # vitest: 89 tests (parser, tips, plan, afford, streaks, CSV, chat, forecast, insights, recurring, report card, what-if, templates, goals, backup)
 npm run build       # production build
 ```
 

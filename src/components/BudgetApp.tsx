@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import type { AppData, Category, Expense, Settings } from "@/lib/types";
+import { useMemo, useState } from "react";
+import type { AppData, Category, Expense, SavingsGoal, Settings } from "@/lib/types";
 import { CATEGORIES } from "@/lib/types";
 import { formatINR, parseMoney } from "@/lib/money";
 import { isValidISODate, formatDate, daysLeftInMonth, todayISO } from "@/lib/dates";
@@ -28,6 +28,12 @@ import { CsvTools } from "./CsvTools";
 import { Onboarding } from "./Onboarding";
 import { DisplaySettings } from "./DisplaySettings";
 import { AboutContent } from "./AboutContent";
+import { SmartInsights } from "./SmartInsights";
+import { GoalsCard } from "./GoalsCard";
+import { WhatIfCard } from "./WhatIfCard";
+import { SubscriptionAudit } from "./SubscriptionAudit";
+import { TemplatePicker } from "./TemplatePicker";
+import { BackupTools } from "./BackupTools";
 
 type Tab = "home" | "expenses" | "settings" | "about";
 
@@ -49,6 +55,13 @@ interface Props {
   onReset: () => void;
 }
 
+interface Draft {
+  amount: string;
+  category: Category;
+  note: string;
+  date: string;
+}
+
 export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset }: Props) {
   const [data, setData] = useState<AppData>(initial);
   const [prefs, setPrefs] = useState<Preferences>(initialPrefs);
@@ -56,28 +69,28 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
   const [planOpen, setPlanOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [showOnboarding, setShowOnboarding] = useState(false);
-  const [draft, setDraft] = useState<{ amount: string; category: Category; note: string; date: string }>({
-    amount: "",
-    category: "Food",
-    note: "",
-    date: todayISO(),
+  const [showOnboarding, setShowOnboarding] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return window.localStorage.getItem(ONBOARDING_KEY) !== "1";
+    } catch {
+      return true;
+    }
   });
+  const [draft, setDraft] = useState<Draft>({ amount: "", category: "Food", note: "", date: todayISO() });
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [filterCategory, setFilterCategory] = useState<Category | "All">("All");
+  const [undoItem, setUndoItem] = useState<Expense | null>(null);
 
   const lang = prefs.lang;
 
-  useEffect(() => {
-    applyPreferences(prefs);
-  }, [prefs]);
-
-  useEffect(() => {
-    try {
-      setShowOnboarding(window.localStorage.getItem(ONBOARDING_KEY) !== "1");
-    } catch {
-      setShowOnboarding(true);
-    }
-  }, []);
+  const changePrefs = (next: Preferences) => {
+    setPrefs(next);
+    savePreferences(next);
+    applyPreferences(next);
+  };
 
   const dismissOnboarding = () => {
     setShowOnboarding(false);
@@ -86,12 +99,6 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
     } catch {
       // Not persisted; it will show again next visit.
     }
-  };
-
-  const changePrefs = (next: Preferences) => {
-    setPrefs(next);
-    savePreferences(next);
-    applyPreferences(next);
   };
 
   const update = (next: AppData) => {
@@ -119,6 +126,27 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
     [summary, data.settings.pocketMoney, data.settings.savingsTarget],
   );
 
+  const quickAdds = useMemo(() => {
+    const seen = new Set<string>();
+    const items: { label: string; expense: Expense }[] = [];
+    for (const expense of [...data.expenses].sort((a, b) => (a.date < b.date ? 1 : -1))) {
+      const key = `${expense.category}|${expense.note}|${expense.amount}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push({ label: `${expense.category} · ${formatINR(expense.amount)}`, expense });
+      if (items.length === 4) break;
+    }
+    return items;
+  }, [data.expenses]);
+
+  const filteredExpenses = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return [...data.expenses]
+      .filter((e) => (filterCategory === "All" ? true : e.category === filterCategory))
+      .filter((e) => !query || e.note.toLowerCase().includes(query) || e.category.toLowerCase().includes(query))
+      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  }, [data.expenses, search, filterCategory]);
+
   const updateSettings = (patch: Partial<Settings>) => {
     update({ ...data, settings: { ...data.settings, ...patch } });
   };
@@ -138,7 +166,7 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
     update({ ...data, expenses: [expense, ...data.expenses] });
   };
 
-  const addFromForm = (event: React.FormEvent) => {
+  const submitForm = (event: React.FormEvent) => {
     event.preventDefault();
     const amount = parseMoney(draft.amount);
     if (amount === null || amount <= 0) {
@@ -149,16 +177,30 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
       setFormError(t(lang, "form.dateError"));
       return;
     }
-    addExpense({
-      id: makeId(),
+    const expense: Expense = {
+      id: editingId ?? makeId(),
       amount,
       category: draft.category,
       note: draft.note.trim().slice(0, 120),
       date: draft.date,
-    });
+    };
+    if (editingId) {
+      update({ ...data, expenses: data.expenses.map((e) => (e.id === editingId ? expense : e)) });
+      flash(t(lang, "toast.updated"));
+    } else {
+      addExpense(expense);
+      flash(t(lang, "toast.expenseAdded"));
+    }
     setDraft({ amount: "", category: draft.category, note: "", date: draft.date });
+    setEditingId(null);
     setFormError(null);
-    flash(t(lang, "toast.expenseAdded"));
+  };
+
+  const startEdit = (expense: Expense) => {
+    setEditingId(expense.id);
+    setDraft({ amount: String(expense.amount), category: expense.category, note: expense.note, date: expense.date });
+    setTab("expenses");
+    setFormError(null);
   };
 
   const addFromSms = (sms: SmsDraft) => {
@@ -173,8 +215,17 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
   };
 
   const deleteExpense = (id: string) => {
+    const removed = data.expenses.find((e) => e.id === id) ?? null;
     update({ ...data, expenses: data.expenses.filter((e) => e.id !== id) });
+    setUndoItem(removed);
     flash(t(lang, "toast.expenseDeleted"));
+  };
+
+  const undoDelete = () => {
+    if (!undoItem) return;
+    update({ ...data, expenses: [undoItem, ...data.expenses] });
+    setUndoItem(null);
+    flash(t(lang, "toast.expenseAdded"));
   };
 
   const loadSample = () => {
@@ -186,7 +237,7 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
 
   const resetAll = () => {
     setData({
-      settings: { pocketMoney: 0, savingsTarget: 0, categoryLimits: {}, weeklyLimits: {} },
+      settings: { pocketMoney: 0, savingsTarget: 0, categoryLimits: {}, weeklyLimits: {}, goals: [] },
       expenses: [],
     });
     setConfirmReset(false);
@@ -206,7 +257,7 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
     }
   };
 
-  const sortedExpenses = [...data.expenses].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  const setGoals = (goals: SavingsGoal[]) => updateSettings({ goals });
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pb-28 pt-5">
@@ -229,12 +280,21 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
           <>
             <AlertsBanner alerts={alerts} lang={lang} />
             <DashboardCards summary={summary} prefs={prefs} />
+            <SmartInsights summary={summary} expenses={data.expenses} prefs={prefs} />
             <StreakCard result={streak} prefs={prefs} />
             <SpendingCharts summary={summary} prefs={prefs} />
             <CoachTips tips={tips} source="rules" prefs={prefs} onAskPlan={() => setPlanOpen(true)} />
             {planOpen ? <SavingsPlanView plan={plan} prefs={prefs} /> : null}
             <AffordCheck summary={summary} categoryLimits={data.settings.categoryLimits} prefs={prefs} />
+            <WhatIfCard summary={summary} prefs={prefs} />
             <AiCoach summary={summary} categoryLimits={data.settings.categoryLimits} prefs={prefs} />
+            <SubscriptionAudit expenses={data.expenses} prefs={prefs} />
+            <GoalsCard
+              goals={data.settings.goals}
+              monthlyTarget={data.settings.savingsTarget}
+              prefs={prefs}
+              onChange={setGoals}
+            />
             {data.expenses.length === 0 ? (
               <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white p-5 text-center">
                 <p className="text-lg font-bold">{t(lang, "empty.title")}</p>
@@ -254,9 +314,32 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
 
         {tab === "expenses" ? (
           <>
+            {quickAdds.length > 0 ? (
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-slate-600">{t(lang, "smart.quickAdd")}</h2>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {quickAdds.map(({ label, expense }) => (
+                    <button
+                      key={`${expense.category}-${expense.note}-${expense.amount}`}
+                      type="button"
+                      onClick={() => {
+                        addExpense({ ...expense, id: makeId(), date: todayISO() });
+                        flash(t(lang, "toast.expenseAdded"));
+                      }}
+                      className="rounded-full border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900 active:bg-emerald-100"
+                    >
+                      + {label}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <h2 className="text-lg font-bold">{t(lang, "form.addExpense")}</h2>
-              <form onSubmit={addFromForm} className="mt-3 space-y-3" noValidate>
+              <h2 className="text-lg font-bold">
+                {editingId ? t(lang, "search.editing") : t(lang, "form.addExpense")}
+              </h2>
+              <form onSubmit={submitForm} className="mt-3 space-y-3" noValidate>
                 <div>
                   <label className={labelClass} htmlFor="amount">
                     {t(lang, "form.amount")}
@@ -324,8 +407,20 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
                   </p>
                 ) : null}
                 <button type="submit" className={buttonPrimary}>
-                  {t(lang, "form.save")}
+                  {editingId ? t(lang, "search.update") : t(lang, "form.save")}
                 </button>
+                {editingId ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingId(null);
+                      setDraft({ amount: "", category: "Food", note: "", date: todayISO() });
+                    }}
+                    className={buttonSecondary}
+                  >
+                    {t(lang, "search.cancel")}
+                  </button>
+                ) : null}
               </form>
             </section>
 
@@ -336,14 +431,56 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
                 <h2 className="text-lg font-bold">{t(lang, "list.title")}</h2>
                 <span className="text-sm text-slate-600">{t(lang, "list.logged", { count: data.expenses.length })}</span>
               </div>
-              {sortedExpenses.length === 0 ? (
+
+              <div className="mt-3 space-y-2">
+                <label className="sr-only" htmlFor="search">
+                  {t(lang, "search.expenses")}
+                </label>
+                <input
+                  id="search"
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={t(lang, "search.placeholder")}
+                  className={inputClass}
+                />
+                <label className="sr-only" htmlFor="filter">
+                  {t(lang, "search.filter")}
+                </label>
+                <select
+                  id="filter"
+                  value={filterCategory}
+                  onChange={(e) => setFilterCategory(e.target.value as Category | "All")}
+                  className={inputClass}
+                >
+                  <option value="All">{t(lang, "search.all")}</option>
+                  {CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {categoryLabel(c, lang)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {undoItem ? (
+                <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-slate-800 p-3 text-white">
+                  <p className="text-sm">
+                    {undoItem.category} · {formatINR(undoItem.amount)}
+                  </p>
+                  <button type="button" onClick={undoDelete} className="rounded-lg bg-white px-3 py-2 text-sm font-bold text-slate-900">
+                    {t(lang, "search.undo")}
+                  </button>
+                </div>
+              ) : null}
+
+              {filteredExpenses.length === 0 ? (
                 <p className="mt-2 rounded-xl border border-dashed border-slate-300 p-4 text-center text-slate-600">
-                  {t(lang, "list.empty")}
+                  {data.expenses.length === 0 ? t(lang, "list.empty") : t(lang, "search.none")}
                 </p>
               ) : (
                 <ul className="mt-3 divide-y divide-slate-100">
-                  {sortedExpenses.map((expense) => (
-                    <li key={expense.id} className="flex items-center justify-between gap-3 py-2.5">
+                  {filteredExpenses.map((expense) => (
+                    <li key={expense.id} className="flex items-center justify-between gap-2 py-2.5">
                       <div className="min-w-0">
                         <p className="truncate font-semibold">
                           {categoryLabel(expense.category, lang)}
@@ -351,8 +488,19 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
                         </p>
                         <p className="text-sm text-slate-500">{formatDate(expense.date)}</p>
                       </div>
-                      <div className="flex shrink-0 items-center gap-2">
+                      <div className="flex shrink-0 items-center gap-1.5">
                         <span className="font-bold">{formatINR(expense.amount)}</span>
+                        <button
+                          type="button"
+                          onClick={() => startEdit(expense)}
+                          aria-label={t(lang, "search.edit", {
+                            category: categoryLabel(expense.category, lang),
+                            amount: formatINR(expense.amount),
+                          })}
+                          className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-300 bg-slate-50 text-lg active:bg-slate-100"
+                        >
+                          ✎
+                        </button>
                         <button
                           type="button"
                           onClick={() => deleteExpense(expense.id)}
@@ -411,6 +559,8 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
                 </div>
               </div>
             </section>
+
+            <TemplatePicker prefs={prefs} onApply={(patch) => updateSettings(patch)} />
 
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
               <h2 className="text-lg font-bold">{t(lang, "setup.limits")}</h2>
@@ -475,6 +625,7 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
                   {t(lang, "setup.loadSample")}
                 </button>
                 <CsvTools expenses={data.expenses} prefs={prefs} onImport={importCsv} />
+                <BackupTools data={data} summary={summary} prefs={prefs} onRestore={update} onToast={flash} />
                 {!confirmReset ? (
                   <button
                     type="button"

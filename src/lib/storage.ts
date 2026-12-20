@@ -30,11 +30,28 @@ function sanitizeSettings(raw: unknown): Settings {
       if (typeof limit === "number" && Number.isFinite(limit) && limit > 0) weekly[category] = limit;
     }
   }
+  const goals: Settings["goals"] = Array.isArray(raw.goals)
+    ? raw.goals.flatMap((goal, index) => {
+        if (!isRecord(goal)) return [];
+        const name = typeof goal.name === "string" ? goal.name.trim().slice(0, 60) : "";
+        const target = nonNegative(goal.target);
+        if (!name || target <= 0) return [];
+        return [
+          {
+            id: typeof goal.id === "string" && goal.id ? goal.id : `goal-${index}-${Date.now()}`,
+            name,
+            target,
+            saved: Math.min(nonNegative(goal.saved), target),
+          },
+        ];
+      })
+    : [];
   return {
     pocketMoney: nonNegative(raw.pocketMoney),
     savingsTarget: nonNegative(raw.savingsTarget),
     categoryLimits: limits,
     weeklyLimits: weekly,
+    goals,
   };
 }
 

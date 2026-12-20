@@ -83,6 +83,14 @@ export function DisplaySettings({ prefs, onPrefsChange }: L10nProps & { onPrefsC
           offLabel={t(lang, "prefs.off")}
           onChange={() => onPrefsChange({ ...prefs, highContrast: !prefs.highContrast })}
         />
+        <Toggle
+          id="dark-mode"
+          label={t(lang, "prefs.dark")}
+          on={prefs.darkMode}
+          onLabel={t(lang, "prefs.on")}
+          offLabel={t(lang, "prefs.off")}
+          onChange={() => onPrefsChange({ ...prefs, darkMode: !prefs.darkMode })}
+        />
       </div>
     </section>
   );

@@ -2,19 +2,65 @@
 
 All results below are from a real run on 2026-12-20 (`npx vitest run`) in this
 project on Windows, plus `npm run typecheck` and `npm run build`.
-Final totals: **55 tests passed, 0 failed** across 7 test files.
+Final totals: **89 tests passed, 0 failed** across 15 test files.
 
 ## Summary per test file
 
 | Test file | Area | Passed | Failed |
 | --- | --- | --- | --- |
 | `src/lib/smsParser.test.ts` | SMS / UPI parser | 16 | 0 |
+| `src/lib/tips.test.ts` | Coach tips engine | 10 | 0 |
+| `src/lib/plan.test.ts` | Savings plan | 7 | 0 |
 | `src/lib/afford.test.ts` | "Can I afford this?" check | 6 | 0 |
 | `src/lib/streaks.test.ts` | Streaks and badges | 6 | 0 |
-| `src/lib/plan.test.ts` | Savings plan | 7 | 0 |
-| `src/lib/tips.test.ts` | Coach tips engine | 10 | 0 |
+| `src/lib/backup.test.ts` | Backup export / restore | 6 | 0 |
 | `src/lib/csv.test.ts` | CSV export / import | 5 | 0 |
 | `src/lib/chat.test.ts` | Offline chat answers | 5 | 0 |
+| `src/lib/whatif.test.ts` | What-if simulator | 5 | 0 |
+| `src/lib/goals.test.ts` | Savings goals | 5 | 0 |
+| `src/lib/insights.test.ts` | Month compare + heatmap | 4 | 0 |
+| `src/lib/recurring.test.ts` | Recurring / subscription audit | 4 | 0 |
+| `src/lib/template.test.ts` | Starter budget templates | 4 | 0 |
+| `src/lib/forecast.test.ts` | Month-end forecast | 3 | 0 |
+| `src/lib/reportCard.test.ts` | Monthly report card | 3 | 0 |
+
+## Smart tracker cases (added 2026-12-20, second run)
+
+| Test case | Input | Expected | Actual | Status |
+| --- | --- | --- | --- | --- |
+| Forecast projection | user story, 15 Dec | projected spend ₹5,787, shortfall ₹500 | matches | Pass |
+| Forecast meets goal | low spend | missesGoal false | false | Pass |
+| Forecast with no spend | 0 spent | projected 0, goal met | matches | Pass |
+| Month compare | Nov ₹1,200 vs Dec ₹1,450 | delta +₹250, +21%, top riser Food +₹300 | matches | Pass |
+| Compare without history | only Dec expenses | percentChange null | null | Pass |
+| Heatmap shape | 1 expense | 31 day cells, day 3 = ₹50 | matches | Pass |
+| Heatmap isolation | November expense | every cell 0 | matches | Pass |
+| Recurring detection | Netflix twice, 2 months | 1 item, avg ₹199, ₹2,388/yr | matches | Pass |
+| Recurring single | one expense | none | none | Pass |
+| Subscription audit | mixed repeats | only the subscription | Subscriptions | Pass |
+| Yearly recurring cost | Netflix | ₹2,388 | 2388 | Pass |
+| Report card, weak month | user story | grade C or D, score < 65 | D | Pass |
+| Report card, healthy month | ₹200 spent | grade A or B, score > 65 | A | Pass |
+| Report card bounds | huge spend | score within 0..100 | 0 | Pass |
+| What-if over remaining | ₹500 extra | No, -300 remaining | matches | Pass |
+| What-if goal missed | ₹100 extra | Careful, ₹400 short | matches | Pass |
+| What-if goal safe | ₹200 extra, ₹1,500 left | Yes, ₹1,300 savings | matches | Pass |
+| What-if invalid input | -50, NaN | treated as 0 | 200 remaining | Pass |
+| Safe extra spend | story / ₹1,200 left | ₹0 / ₹700 | matches | Pass |
+| Template conversion | Balanced | Food ₹1,050, Subs ₹150 | matches | Pass |
+| Template totals | every template | sum of limits <= pocket money | holds | Pass |
+| Template count | built-in list | at least 3 | 3 | Pass |
+| Goal creation | "  Earphones ", 1500 | name trimmed, saved 0 | matches | Pass |
+| Goal validation | empty name / 0 target | null | null | Pass |
+| Goal deposits | target 1000 | clamped to target, ignores negatives | matches | Pass |
+| Goal progress | 3000 of 12000, target 500 | 25%, ₹9,000 left, 18 months | matches | Pass |
+| Goal reached | 200 of 200 | reached true | true | Pass |
+| Backup round trip | full app state | same expenses and settings | matches | Pass |
+| Backup bare shape | raw data JSON | restored | restored | Pass |
+| Backup invalid JSON | `{not json` | error mentioning JSON | matches | Pass |
+| Backup junk | `{"hello":1}` | data null | null | Pass |
+| Backup bad rows | negative amount, unknown category | 1 kept, money 0 | matches | Pass |
+| Backup keeps goals | goal "Cycle" ₹1,000 saved | restored | matches | Pass |
 
 ## Detailed cases
 

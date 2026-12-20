@@ -4,9 +4,10 @@ export interface Preferences {
   lang: Lang;
   largeText: boolean;
   highContrast: boolean;
+  darkMode: boolean;
 }
 
-export const DEFAULT_PREFERENCES: Preferences = { lang: "en", largeText: false, highContrast: false };
+export const DEFAULT_PREFERENCES: Preferences = { lang: "en", largeText: false, highContrast: false, darkMode: false };
 
 const PREFS_KEY = "student-budget-coach:prefs";
 
@@ -20,6 +21,7 @@ export function sanitizePreferences(raw: unknown): Preferences {
     lang: raw.lang === "hi" ? "hi" : "en",
     largeText: raw.largeText === true,
     highContrast: raw.highContrast === true,
+    darkMode: raw.darkMode === true,
   };
 }
 
@@ -46,5 +48,6 @@ export function applyPreferences(prefs: Preferences): void {
   const root = document.documentElement;
   root.dataset.largeText = prefs.largeText ? "true" : "false";
   root.dataset.highContrast = prefs.highContrast ? "true" : "false";
+  root.dataset.darkMode = prefs.darkMode ? "true" : "false";
   root.lang = prefs.lang === "hi" ? "hi-IN" : "en-IN";
 }

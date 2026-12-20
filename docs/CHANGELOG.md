@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026-12-20 (later): Smart budget tracker update
+
+14 new features, all local and pure code, no API key needed:
+
+1. **Month-end forecast** (`src/lib/forecast.ts`): projects spend, savings and shortfall from your daily pace.
+2. **Month-over-month comparison** (`src/lib/insights.ts`): rupee and percent change vs last month, plus the categories that rose most.
+3. **Monthly report card** (`src/lib/reportCard.ts`): 0-100 score and an A-D grade with reasons.
+4. **Calendar heatmap**: day-by-day spending grid for the month.
+5. **Recurring spend detector** (`src/lib/recurring.ts`): finds merchants repeating across months.
+6. **Subscription audit**: yearly cost estimate for repeating subscriptions.
+7. **What-if simulator** (`src/lib/whatif.ts`): "what if I spend Rs 800 more?" verdict, remaining money and savings shortfall, plus the safe extra amount.
+8. **Savings goals tracker** (`src/lib/goals.ts`): named goals with target, deposits and months-to-go.
+9. **Starter budget templates** (`src/lib/template.ts`): 3 presets that fill pocket money, target and limits.
+10. **Search and filter expenses**: by note or category, with a category filter.
+11. **Edit expense**: tap the pencil, the form switches to update mode.
+12. **Undo delete**: deleting shows an undo bar instead of losing the expense.
+13. **Quick re-add chips**: one tap to log a recent expense again, dated today.
+14. **JSON backup and restore** (`src/lib/backup.ts`) plus **share this month's summary** via the Web Share API or clipboard.
+15. **Dark mode** toggle alongside large-text and high-contrast.
+
+### Tests
+- New test files: forecast (3), insights (4), recurring (4), report card (3), what-if (5), template (4), goals (5), backup (6).
+- Total: 89 tests in 15 files, all passing. `tsc --noEmit` clean. Production build succeeds.
+
 ## 2026-12-20: Publishing and feature update
 
 ### Deployment

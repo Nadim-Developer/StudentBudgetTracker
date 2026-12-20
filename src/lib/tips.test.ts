@@ -54,7 +54,7 @@ describe("buildTips", () => {
   });
 
   it("asks for setup when pocket money is missing", () => {
-    const summary = summarize(makeData({ settings: { pocketMoney: 0, savingsTarget: 0, categoryLimits: {}, weeklyLimits: {} } }), TODAY);
+    const summary = summarize(makeData({ settings: { pocketMoney: 0, savingsTarget: 0, categoryLimits: {}, weeklyLimits: {}, goals: [] } }), TODAY);
     const tips = buildTips(summary);
     expect(tips).toHaveLength(3);
     expect(tips[0].id).toBe("setup");

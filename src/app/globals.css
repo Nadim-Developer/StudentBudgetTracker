@@ -38,6 +38,56 @@ body {
   min-height: 100dvh;
 }
 
+/* Dark mode toggle: overrides the most common light surfaces. */
+html[data-dark-mode="true"] body {
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
+
+html[data-dark-mode="true"] .bg-white,
+html[data-dark-mode="true"] .bg-slate-50,
+html[data-dark-mode="true"] .bg-white\/95 {
+  background-color: #1e293b;
+}
+
+html[data-dark-mode="true"] .bg-slate-100 {
+  background-color: #334155;
+}
+
+html[data-dark-mode="true"] .text-slate-900,
+html[data-dark-mode="true"] .text-slate-800,
+html[data-dark-mode="true"] .text-slate-700 {
+  color: #e2e8f0;
+}
+
+html[data-dark-mode="true"] .text-slate-600,
+html[data-dark-mode="true"] .text-slate-500 {
+  color: #94a3b8;
+}
+
+html[data-dark-mode="true"] .border-slate-200,
+html[data-dark-mode="true"] .border-slate-300 {
+  border-color: #334155;
+}
+
+html[data-dark-mode="true"] input,
+html[data-dark-mode="true"] select,
+html[data-dark-mode="true"] textarea {
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
+
+html[data-dark-mode="true"] nav {
+  background-color: #1e293b;
+}
+
+html[data-dark-mode="true"] .bg-emerald-50,
+html[data-dark-mode="true"] .bg-amber-50,
+html[data-dark-mode="true"] .bg-red-50,
+html[data-dark-mode="true"] .bg-violet-100 {
+  background-color: #1e293b;
+}
+
 /* Minimum 48px tap targets everywhere. */
 button,
 [role="button"],

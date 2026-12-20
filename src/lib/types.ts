@@ -28,6 +28,14 @@ export interface Expense {
   date: string;
 }
 
+/** A named savings goal, e.g. "New earphones". */
+export interface SavingsGoal {
+  id: string;
+  name: string;
+  target: number;
+  saved: number;
+}
+
 export interface Settings {
   /** Monthly pocket money in rupees. */
   pocketMoney: number;
@@ -37,6 +45,8 @@ export interface Settings {
   categoryLimits: Partial<Record<Category, number>>;
   /** Optional per-category weekly limits in rupees. */
   weeklyLimits: Partial<Record<Category, number>>;
+  /** Longer-term savings goals with their own saved amount. */
+  goals: SavingsGoal[];
 }
 
 export interface AppData {
@@ -49,4 +59,5 @@ export const DEFAULT_SETTINGS: Settings = {
   savingsTarget: 0,
   categoryLimits: {},
   weeklyLimits: {},
+  goals: [],
 };
