@@ -23,10 +23,18 @@ function sanitizeSettings(raw: unknown): Settings {
       if (typeof limit === "number" && Number.isFinite(limit) && limit > 0) limits[category] = limit;
     }
   }
+  const weekly: Settings["weeklyLimits"] = {};
+  if (isRecord(raw.weeklyLimits)) {
+    for (const category of CATEGORIES) {
+      const limit = raw.weeklyLimits[category];
+      if (typeof limit === "number" && Number.isFinite(limit) && limit > 0) weekly[category] = limit;
+    }
+  }
   return {
     pocketMoney: nonNegative(raw.pocketMoney),
     savingsTarget: nonNegative(raw.savingsTarget),
     categoryLimits: limits,
+    weeklyLimits: weekly,
   };
 }
 

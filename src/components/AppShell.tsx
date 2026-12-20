@@ -3,14 +3,19 @@
 import { useEffect, useState } from "react";
 import type { AppData } from "@/lib/types";
 import { clearData, loadData, saveData } from "@/lib/storage";
+import { applyPreferences, loadPreferences, type Preferences } from "@/lib/prefs";
 import { BudgetApp } from "./BudgetApp";
 
 export function AppShell() {
   const [data, setData] = useState<AppData | null>(null);
+  const [prefs, setPrefs] = useState<Preferences | null>(null);
   const [storageOk, setStorageOk] = useState(true);
 
   useEffect(() => {
     setData(loadData());
+    const loaded = loadPreferences();
+    setPrefs(loaded);
+    applyPreferences(loaded);
     // Probe once: Safari private mode throws on write.
     try {
       window.localStorage.setItem("student-budget-coach:probe", "1");
@@ -18,13 +23,19 @@ export function AppShell() {
     } catch {
       setStorageOk(false);
     }
+    // Register the offline service worker (PWA) when supported.
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        // Offline support is optional; the app works without it.
+      });
+    }
   }, []);
 
   const handleChange = (next: AppData) => {
     if (!saveData(next)) setStorageOk(false);
   };
 
-  if (!data) {
+  if (!data || !prefs) {
     return (
       <div className="mx-auto w-full max-w-xl px-4 py-10" aria-busy="true">
         <div className="h-6 w-40 animate-pulse rounded bg-slate-200" />
@@ -34,5 +45,13 @@ export function AppShell() {
     );
   }
 
-  return <BudgetApp initial={data} storageOk={storageOk} onChange={handleChange} onReset={clearData} />;
+  return (
+    <BudgetApp
+      initial={data}
+      storageOk={storageOk}
+      initialPrefs={prefs}
+      onChange={handleChange}
+      onReset={clearData}
+    />
+  );
 }

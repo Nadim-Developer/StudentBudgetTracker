@@ -15,6 +15,8 @@ import {
 } from "recharts";
 import type { Summary } from "@/lib/summary";
 import { formatINR } from "@/lib/money";
+import { t } from "@/lib/i18n";
+import type { L10nProps } from "./l10n";
 import { Card, CardTitle } from "./Card";
 
 export const CATEGORY_COLORS: Record<string, string> = {
@@ -30,7 +32,7 @@ function tooltipMoney(value: unknown): string {
   return formatINR(Number(value) || 0);
 }
 
-export function SpendingCharts({ summary }: { summary: Summary }) {
+export function SpendingCharts({ summary, prefs }: { summary: Summary } & L10nProps) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
@@ -39,11 +41,11 @@ export function SpendingCharts({ summary }: { summary: Summary }) {
 
   return (
     <Card>
-      <CardTitle hint="Where your money goes">Spending charts</CardTitle>
+      <CardTitle hint={t(prefs.lang, "charts.hint")}>{t(prefs.lang, "charts.title")}</CardTitle>
 
       {summary.totalSpent === 0 ? (
         <p className="mt-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-center text-slate-600">
-          No expenses yet. Add one above, or tap <strong>Load sample data</strong> to see the charts in action.
+          {t(prefs.lang, "charts.empty")}
         </p>
       ) : (
         <>

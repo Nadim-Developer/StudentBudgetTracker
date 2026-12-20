@@ -9,6 +9,30 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Large-text toggle: scales every rem-based size. */
+html[data-large-text="true"] {
+  font-size: 20px;
+}
+
+/* High-contrast toggle: stronger text and borders. */
+html[data-high-contrast="true"] body {
+  @apply bg-white text-black;
+}
+
+html[data-high-contrast="true"] .text-slate-500,
+html[data-high-contrast="true"] .text-slate-600 {
+  color: #1e293b;
+}
+
+html[data-high-contrast="true"] .border-slate-200,
+html[data-high-contrast="true"] .border-slate-300 {
+  border-color: #0f172a;
+}
+
+html[data-high-contrast="true"] .bg-slate-50 {
+  background-color: #ffffff;
+}
+
 body {
   @apply bg-slate-50 text-slate-900 antialiased;
   min-height: 100dvh;
@@ -30,6 +54,16 @@ select {
   font-size: 1rem;
 }
 
+/* Visible focus states for keyboard users. */
+:focus-visible {
+  outline: 3px solid #047857;
+  outline-offset: 2px;
+}
+
+html[data-high-contrast="true"] :focus-visible {
+  outline-color: #000000;
+}
+
 ::selection {
   background: #bbf7d0;
 }
@@ -41,4 +75,13 @@ select {
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

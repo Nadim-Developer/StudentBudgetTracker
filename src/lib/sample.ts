@@ -47,6 +47,7 @@ export function sampleData(now: Date = new Date()): AppData {
       pocketMoney: 3000,
       savingsTarget: 500,
       categoryLimits: { Food: 2000, Entertainment: 500, Subscriptions: 400 },
+      weeklyLimits: { Food: 600, Entertainment: 250 },
     },
     expenses,
   };

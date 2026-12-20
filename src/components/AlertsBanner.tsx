@@ -1,6 +1,12 @@
 import type { BudgetAlert } from "@/lib/alerts";
+import type { Lang } from "@/lib/i18n";
 
-export function AlertsBanner({ alerts }: { alerts: BudgetAlert[] }) {
+const SUFFIX = {
+  over: { en: " Slow down for the rest of the month.", hi: " महीने के बाकी दिनों में खर्च कम करें।" },
+  warning: { en: " Plan the rest of the month carefully.", hi: " महीने के बाकी दिन सोच-समझ कर खर्च करें।" },
+} as const;
+
+export function AlertsBanner({ alerts, lang = "en" }: { alerts: BudgetAlert[]; lang?: Lang }) {
   if (alerts.length === 0) return null;
   return (
     <div role="status" aria-live="polite" className="space-y-2">
@@ -14,12 +20,12 @@ export function AlertsBanner({ alerts }: { alerts: BudgetAlert[] }) {
             }`}
           >
             <span aria-hidden className="mt-0.5 text-lg leading-none">
-              {over ? "!" : "!"}
+              !
             </span>
             <p>
-              <span className="sr-only">{over ? "Over budget: " : "Warning: "}</span>
+              <span className="sr-only">{over ? (lang === "hi" ? "बजट से ऊपर: " : "Over budget: ") : lang === "hi" ? "चेतावनी: " : "Warning: "}</span>
               {alert.message}
-              {over ? " Slow down for the rest of the month." : " Plan the rest of the month carefully."}
+              {SUFFIX[over ? "over" : "warning"][lang]}
             </p>
           </div>
         );

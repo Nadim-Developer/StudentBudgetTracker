@@ -6,20 +6,25 @@ Tailwind CSS and Recharts.
 
 No login, no database: all data stays in your browser's localStorage.
 
-**Live demo:** https://YOUR-DEMO-URL.example _(update after deploy)_
+**Live demo:** https://studentbudgetcoach.netlify.app
 
 ## Features
 
-- **Setup card**: monthly pocket money, savings target and optional per-category limits.
+- **Setup card**: monthly pocket money, savings target and optional per-category and weekly limits.
 - **Expense tracking**: amount, category (Food, Travel, Entertainment, Subscriptions, Education, Other), note and date, with a deletable list.
+- **Smart SMS / UPI paste**: paste a bank message like `Rs 250.00 debited ... to SWIGGY` and the app extracts the amount, merchant and date, suggests a category and lets you confirm. The raw message is never stored.
+- **"Can I afford this?" check**: enter a price and get a Yes / Careful / No verdict, the money left afterwards, the impact on your savings target and a one-line suggestion.
 - **Dashboard**: total spent, remaining, savings status ("On track" / "Short by Rs X"), days left, budget progress bar (green, amber at 80%, red at 100%).
+- **Savings goal and streaks**: safe-to-spend per day, a consecutive-day streak and 3-day / 7-day / goal-reached badges.
 - **Charts**: donut of spending by category and bars of spending per week (Recharts).
-- **Alerts**: banners when a category or the total passes 80% / 100% of its limit.
-- **Coach tips**: a rule-based engine that finds your biggest category, compares it to benchmarks (food 35%, travel 15%, entertainment 10%, subscriptions 5%) and gives 3 practical tips with exact rupee amounts.
+- **Alerts**: banners when a category or the total passes 80% / 100% of its limit, plus weekly-limit reminders.
+- **Coach tips**: a rule-based engine that finds your biggest category, compares it to illustrative benchmarks (food 35%, travel 15%, entertainment 10%, subscriptions 5%) and gives 3 practical tips with exact rupee amounts.
 - **"How can I save Rs 500 this month?"**: a step-by-step cut plan computed from your own spending.
+- **Ask your coach**: free-text questions ("Can I afford a Rs 500 movie this week?"). Works offline with rule-based answers; uses the AI layer only when an API key is configured.
+- **Hindi / English, large text and high contrast** toggles, saved in localStorage.
+- **CSV export and import**, installable PWA with an offline page, 3-step onboarding and an About tab.
 - **Sample data**: 15 made-up expenses to try everything instantly.
 - **Reset all data**: in-page confirmation, no browser `alert()`.
-- **Optional AI coach**: free-text questions like "Can I afford a Rs 500 movie this week?" when an API key is configured; otherwise rule-based tips.
 
 ## Run locally
 
@@ -42,13 +47,22 @@ the production build command for a local Windows issue.
 
 ```bash
 npm run typecheck   # tsc --noEmit
-npm test            # vitest: tips engine + savings plan (17 tests)
+npm test            # vitest: 55 tests (SMS parser, tips, plan, afford, streaks, CSV, chat)
 npm run build       # production build
 ```
+
+See [docs/TESTING.md](docs/TESTING.md) for the full test evidence table and
+[docs/CHANGELOG.md](docs/CHANGELOG.md) for what changed in each update.
 
 ## Screenshots
 
 _Add screenshots here after deploy, e.g. `![Dashboard](./docs/dashboard.png)`._
+
+## Data and privacy
+
+- Expenses, settings and display preferences live only in this browser's localStorage (wrapped in try/catch, with a warning when storage is blocked).
+- Pasted SMS text is parsed in the browser and never stored; only the resulting expense is saved.
+- The optional AI coach sends aggregate totals only (per-category amounts, goal, days left), never notes, dates or raw SMS.
 
 ## Optional AI coach (no key needed)
 

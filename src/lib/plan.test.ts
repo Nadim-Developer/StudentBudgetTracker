@@ -43,7 +43,7 @@ describe("buildSavingsPlan", () => {
   });
 
   it("handles an empty month", () => {
-    const summary = summarize(makeData({ expenses: [], settings: { pocketMoney: 0, savingsTarget: 0, categoryLimits: {} } }), TODAY);
+    const summary = summarize(makeData({ expenses: [], settings: { pocketMoney: 0, savingsTarget: 0, categoryLimits: {}, weeklyLimits: {} } }), TODAY);
     const plan = buildSavingsPlan(summary, 500);
     expect(plan.steps).toHaveLength(0);
     expect(plan.feasible).toBe(false);

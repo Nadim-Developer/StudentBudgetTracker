@@ -35,6 +35,8 @@ export interface Settings {
   savingsTarget: number;
   /** Optional per-category spending limits in rupees (0 or missing = no limit). */
   categoryLimits: Partial<Record<Category, number>>;
+  /** Optional per-category weekly limits in rupees. */
+  weeklyLimits: Partial<Record<Category, number>>;
 }
 
 export interface AppData {
@@ -46,4 +48,5 @@ export const DEFAULT_SETTINGS: Settings = {
   pocketMoney: 0,
   savingsTarget: 0,
   categoryLimits: {},
+  weeklyLimits: {},
 };

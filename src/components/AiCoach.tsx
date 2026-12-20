@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import type { Summary } from "@/lib/summary";
-import { toCoachSummary } from "@/lib/summary";
-import type { Tip } from "@/lib/tips";
+import type { Category } from "@/lib/types";
+import { toCoachSummary, type Summary } from "@/lib/summary";
+import { answerQuestion, type RuleAnswer } from "@/lib/chat";
+import { t } from "@/lib/i18n";
+import type { L10nProps } from "./l10n";
 import { Card, CardTitle } from "./Card";
 
 interface CoachResponse {
@@ -11,14 +13,28 @@ interface CoachResponse {
   mode: "ai" | "offline";
 }
 
-export function AiCoach({ summary, ruleTips }: { summary: Summary; ruleTips: Tip[] }) {
+export function AiCoach({
+  summary,
+  categoryLimits,
+  prefs,
+}: { summary: Summary; categoryLimits: Partial<Record<Category, number>> } & L10nProps) {
+  const { lang } = prefs;
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<CoachResponse | null>(null);
+  const [mode, setMode] = useState<"ai" | "offline">("offline");
+  const [answers, setAnswers] = useState<RuleAnswer[]>([]);
 
   const ask = async (event: React.FormEvent) => {
     event.preventDefault();
+    const text = question.trim();
+    if (!text) return;
+
+    // Offline answer is computed immediately and shown no matter what.
+    const local = answerQuestion(text, summary, categoryLimits);
+    setAnswers((prev) => [local, ...prev].slice(0, 3));
+    setQuestion("");
     setLoading(true);
+
     try {
       const controller = new AbortController();
       const timeout = window.setTimeout(() => controller.abort(), 9000);
@@ -28,20 +44,21 @@ export function AiCoach({ summary, ruleTips }: { summary: Summary; ruleTips: Tip
         signal: controller.signal,
         body: JSON.stringify({
           summary: toCoachSummary(summary),
-          question: question.trim(),
-          fallbackTips: ruleTips.map((t) => ({ title: t.title, detail: t.detail })),
+          question: text,
+          fallbackTips: [{ title: local.title, detail: local.detail }],
         }),
       });
       window.clearTimeout(timeout);
       const data = (await response.json()) as CoachResponse;
-      if (Array.isArray(data.tips) && data.tips.length > 0) {
-        setResult({ tips: data.tips, mode: data.mode === "ai" ? "ai" : "offline" });
+      if (data.mode === "ai" && Array.isArray(data.tips) && data.tips.length > 0) {
+        setMode("ai");
+        setAnswers((prev) => [data.tips[0], ...prev].slice(0, 3));
       } else {
-        setResult(null);
+        setMode("offline");
       }
     } catch {
-      // Silent fallback: the rule-based tips above already cover the user.
-      setResult(null);
+      // Silent fallback: the offline answer is already on screen.
+      setMode("offline");
     } finally {
       setLoading(false);
     }
@@ -50,14 +67,18 @@ export function AiCoach({ summary, ruleTips }: { summary: Summary; ruleTips: Tip
   return (
     <Card>
       <div className="flex items-start justify-between gap-2">
-        <CardTitle hint="Ask about your own numbers">Ask the coach</CardTitle>
-        <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">
-          {result?.mode === "ai" ? "Smart tips (AI)" : "Smart tips (offline mode)"}
+        <CardTitle hint={t(lang, "chat.hint")}>{t(lang, "chat.title")}</CardTitle>
+        <span
+          className={`shrink-0 rounded-full px-2 py-1 text-xs font-semibold ${
+            mode === "ai" ? "bg-violet-100 text-violet-800" : "bg-slate-100 text-slate-700"
+          }`}
+        >
+          {mode === "ai" ? t(lang, "tips.ai") : t(lang, "tips.offline")}
         </span>
       </div>
       <form onSubmit={ask} className="mt-3 flex flex-col gap-2">
         <label className="sr-only" htmlFor="coach-question">
-          Your question
+          {t(lang, "chat.title")}
         </label>
         <input
           id="coach-question"
@@ -65,7 +86,7 @@ export function AiCoach({ summary, ruleTips }: { summary: Summary; ruleTips: Tip
           maxLength={300}
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Can I afford a Rs 500 movie this week?"
+          placeholder={t(lang, "chat.placeholder")}
           className="w-full rounded-xl border-2 border-slate-300 bg-white px-3 py-2.5 text-base outline-none focus:border-emerald-600"
         />
         <button
@@ -73,19 +94,17 @@ export function AiCoach({ summary, ruleTips }: { summary: Summary; ruleTips: Tip
           disabled={loading}
           className="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 font-semibold active:bg-slate-50 disabled:opacity-50"
         >
-          {loading ? "Thinking…" : "Ask"}
+          {loading ? t(lang, "chat.thinking") : t(lang, "chat.ask")}
         </button>
       </form>
-      {result ? (
-        <ul className="mt-3 space-y-2">
-          {result.tips.map((tip, index) => (
-            <li key={`${tip.title}-${index}`} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <p className="font-semibold">{tip.title}</p>
-              <p className="mt-1 text-[15px] text-slate-700">{tip.detail}</p>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <ul aria-live="polite" className="mt-3 space-y-2">
+        {answers.map((answer, index) => (
+          <li key={`${answer.title}-${index}`} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <p className="font-semibold">{answer.title}</p>
+            <p className="mt-1 text-[15px] text-slate-700">{answer.detail}</p>
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { AppData, Category, Expense, Settings } from "@/lib/types";
 import { CATEGORIES } from "@/lib/types";
 import { formatINR, parseMoney } from "@/lib/money";
@@ -8,17 +8,28 @@ import { isValidISODate, formatDate, daysLeftInMonth, todayISO } from "@/lib/dat
 import { makeId } from "@/lib/storage";
 import { summarize } from "@/lib/summary";
 import { buildAlerts } from "@/lib/alerts";
+import { buildWeeklyAlerts } from "@/lib/weeklyAlerts";
 import { buildTips } from "@/lib/tips";
 import { buildSavingsPlan } from "@/lib/plan";
+import { computeStreak } from "@/lib/streaks";
 import { sampleData } from "@/lib/sample";
+import { categoryLabel, t } from "@/lib/i18n";
+import { applyPreferences, savePreferences, type Preferences } from "@/lib/prefs";
 import { AlertsBanner } from "./AlertsBanner";
 import { CoachTips } from "./CoachTips";
 import { DashboardCards } from "./DashboardCards";
 import { SavingsPlanView } from "./SavingsPlanView";
 import { SpendingCharts } from "./SpendingCharts";
 import { AiCoach } from "./AiCoach";
+import { AffordCheck } from "./AffordCheck";
+import { SmsPaste, type SmsDraft } from "./SmsPaste";
+import { StreakCard } from "./StreakCard";
+import { CsvTools } from "./CsvTools";
+import { Onboarding } from "./Onboarding";
+import { DisplaySettings } from "./DisplaySettings";
+import { AboutContent } from "./AboutContent";
 
-type Tab = "home" | "expenses" | "settings";
+type Tab = "home" | "expenses" | "settings" | "about";
 
 const inputClass =
   "w-full rounded-xl border-2 border-slate-300 bg-white px-3 py-2.5 text-base outline-none focus:border-emerald-600";
@@ -28,19 +39,24 @@ const buttonPrimary =
 const buttonSecondary =
   "w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-800 active:bg-slate-50";
 
+const ONBOARDING_KEY = "student-budget-coach:onboarded";
+
 interface Props {
   initial: AppData;
   storageOk: boolean;
+  initialPrefs: Preferences;
   onChange: (data: AppData) => void;
   onReset: () => void;
 }
 
-export function BudgetApp({ initial, storageOk, onChange, onReset }: Props) {
+export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset }: Props) {
   const [data, setData] = useState<AppData>(initial);
+  const [prefs, setPrefs] = useState<Preferences>(initialPrefs);
   const [tab, setTab] = useState<Tab>("home");
   const [planOpen, setPlanOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [showOnboarding, setShowOnboarding] = useState(false);
   const [draft, setDraft] = useState<{ amount: string; category: Category; note: string; date: string }>({
     amount: "",
     category: "Food",
@@ -48,6 +64,35 @@ export function BudgetApp({ initial, storageOk, onChange, onReset }: Props) {
     date: todayISO(),
   });
   const [formError, setFormError] = useState<string | null>(null);
+
+  const lang = prefs.lang;
+
+  useEffect(() => {
+    applyPreferences(prefs);
+  }, [prefs]);
+
+  useEffect(() => {
+    try {
+      setShowOnboarding(window.localStorage.getItem(ONBOARDING_KEY) !== "1");
+    } catch {
+      setShowOnboarding(true);
+    }
+  }, []);
+
+  const dismissOnboarding = () => {
+    setShowOnboarding(false);
+    try {
+      window.localStorage.setItem(ONBOARDING_KEY, "1");
+    } catch {
+      // Not persisted; it will show again next visit.
+    }
+  };
+
+  const changePrefs = (next: Preferences) => {
+    setPrefs(next);
+    savePreferences(next);
+    applyPreferences(next);
+  };
 
   const update = (next: AppData) => {
     setData(next);
@@ -60,69 +105,105 @@ export function BudgetApp({ initial, storageOk, onChange, onReset }: Props) {
   };
 
   const summary = useMemo(() => summarize(data), [data]);
-  const alerts = useMemo(() => buildAlerts(summary, data.settings.categoryLimits), [summary, data.settings.categoryLimits]);
+  const alerts = useMemo(
+    () => [
+      ...buildAlerts(summary, data.settings.categoryLimits),
+      ...buildWeeklyAlerts(summary, data.settings.weeklyLimits ?? {}),
+    ],
+    [summary, data.settings.categoryLimits, data.settings.weeklyLimits],
+  );
   const tips = useMemo(() => buildTips(summary), [summary]);
   const plan = useMemo(() => buildSavingsPlan(summary, data.settings.savingsTarget), [summary, data.settings.savingsTarget]);
+  const streak = useMemo(
+    () => computeStreak(summary.expensesThisMonth, data.settings.pocketMoney, data.settings.savingsTarget, summary.remaining),
+    [summary, data.settings.pocketMoney, data.settings.savingsTarget],
+  );
 
   const updateSettings = (patch: Partial<Settings>) => {
     update({ ...data, settings: { ...data.settings, ...patch } });
   };
 
-  const updateLimit = (category: Category, value: string) => {
-    const limits = { ...data.settings.categoryLimits };
+  const updateLimit = (kind: "categoryLimits" | "weeklyLimits", category: Category, value: string) => {
+    const limits = { ...(data.settings[kind] ?? {}) };
     const parsed = parseMoney(value);
     if (value.trim() === "" || parsed === null || parsed === 0) {
       delete limits[category];
     } else {
       limits[category] = parsed;
     }
-    updateSettings({ categoryLimits: limits });
+    updateSettings({ [kind]: limits } as Partial<Settings>);
   };
 
-  const addExpense = (event: React.FormEvent) => {
+  const addExpense = (expense: Expense) => {
+    update({ ...data, expenses: [expense, ...data.expenses] });
+  };
+
+  const addFromForm = (event: React.FormEvent) => {
     event.preventDefault();
     const amount = parseMoney(draft.amount);
     if (amount === null || amount <= 0) {
-      setFormError("Enter an amount greater than 0.");
+      setFormError(t(lang, "form.amountError"));
       return;
     }
     if (!isValidISODate(draft.date)) {
-      setFormError("Pick a valid date.");
+      setFormError(t(lang, "form.dateError"));
       return;
     }
-    const expense: Expense = {
+    addExpense({
       id: makeId(),
       amount,
       category: draft.category,
       note: draft.note.trim().slice(0, 120),
       date: draft.date,
-    };
-    update({ ...data, expenses: [expense, ...data.expenses] });
+    });
     setDraft({ amount: "", category: draft.category, note: "", date: draft.date });
     setFormError(null);
-    flash("Expense added");
+    flash(t(lang, "toast.expenseAdded"));
+  };
+
+  const addFromSms = (sms: SmsDraft) => {
+    addExpense({
+      id: makeId(),
+      amount: sms.amount,
+      category: sms.category,
+      note: sms.merchant.slice(0, 120),
+      date: sms.date,
+    });
+    flash(t(lang, "toast.smsAdded"));
   };
 
   const deleteExpense = (id: string) => {
     update({ ...data, expenses: data.expenses.filter((e) => e.id !== id) });
-    flash("Expense deleted");
+    flash(t(lang, "toast.expenseDeleted"));
   };
 
   const loadSample = () => {
-    const sample = sampleData();
-    update(sample);
+    update(sampleData());
     setPlanOpen(false);
     setTab("home");
-    flash("Sample data loaded");
+    flash(t(lang, "toast.sampleLoaded"));
   };
 
   const resetAll = () => {
-    setData({ settings: { pocketMoney: 0, savingsTarget: 0, categoryLimits: {} }, expenses: [] });
+    setData({
+      settings: { pocketMoney: 0, savingsTarget: 0, categoryLimits: {}, weeklyLimits: {} },
+      expenses: [],
+    });
     setConfirmReset(false);
     setPlanOpen(false);
     setTab("home");
     onReset();
-    flash("All data reset");
+    flash(t(lang, "toast.reset"));
+  };
+
+  const importCsv = (imported: Expense[], errors: string[]) => {
+    if (imported.length > 0) {
+      update({ ...data, expenses: [...imported, ...data.expenses] });
+      flash(t(lang, "toast.csvImported", { count: imported.length }));
+    }
+    if (errors.length > 0) {
+      window.setTimeout(() => flash(t(lang, "toast.csvErrors", { count: errors.length })), imported.length > 0 ? 2300 : 0);
+    }
   };
 
   const sortedExpenses = [...data.expenses].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
@@ -130,40 +211,40 @@ export function BudgetApp({ initial, storageOk, onChange, onReset }: Props) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pb-28 pt-5">
       <header className="mb-4">
-        <p className="text-sm font-semibold uppercase tracking-wide text-emerald-700">Student Budget Coach</p>
-        <h1 className="mt-1 text-2xl font-extrabold leading-tight">Your pocket money, planned.</h1>
+        <p className="text-sm font-semibold uppercase tracking-wide text-emerald-700">{t(lang, "appName")}</p>
+        <h1 className="mt-1 text-2xl font-extrabold leading-tight">{t(lang, "tagline")}</h1>
         <p className="mt-1 text-[15px] text-slate-600">
-          {formatINR(summary.pocketMoney)} this month · {daysLeftInMonth()} days left
+          {t(lang, "subtitle", { money: formatINR(summary.pocketMoney), days: daysLeftInMonth() })}
         </p>
       </header>
 
       {!storageOk ? (
         <p className="mb-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          Your browser is blocking storage, so changes will disappear when you close this page.
+          {t(lang, "setup.storageWarning")}
         </p>
       ) : null}
 
       <main className="flex-1 space-y-4">
         {tab === "home" ? (
           <>
-            <AlertsBanner alerts={alerts} />
-            <DashboardCards summary={summary} />
-            <SpendingCharts summary={summary} />
-            <CoachTips tips={tips} source="rules" onAskPlan={() => setPlanOpen(true)} />
-            <AiCoach summary={summary} ruleTips={tips} />
-            {planOpen ? <SavingsPlanView plan={plan} /> : null}
+            <AlertsBanner alerts={alerts} lang={lang} />
+            <DashboardCards summary={summary} prefs={prefs} />
+            <StreakCard result={streak} prefs={prefs} />
+            <SpendingCharts summary={summary} prefs={prefs} />
+            <CoachTips tips={tips} source="rules" prefs={prefs} onAskPlan={() => setPlanOpen(true)} />
+            {planOpen ? <SavingsPlanView plan={plan} prefs={prefs} /> : null}
+            <AffordCheck summary={summary} categoryLimits={data.settings.categoryLimits} prefs={prefs} />
+            <AiCoach summary={summary} categoryLimits={data.settings.categoryLimits} prefs={prefs} />
             {data.expenses.length === 0 ? (
               <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white p-5 text-center">
-                <p className="text-lg font-bold">Nothing here yet</p>
-                <p className="mt-1 text-[15px] text-slate-600">
-                  Set your pocket money, add an expense, or load sample data to explore instantly.
-                </p>
+                <p className="text-lg font-bold">{t(lang, "empty.title")}</p>
+                <p className="mt-1 text-[15px] text-slate-600">{t(lang, "empty.hint")}</p>
                 <div className="mt-3 flex flex-col gap-2">
                   <button type="button" onClick={() => setTab("settings")} className={buttonPrimary}>
-                    Set my pocket money
+                    {t(lang, "empty.setup")}
                   </button>
                   <button type="button" onClick={loadSample} className={buttonSecondary}>
-                    Load sample data
+                    {t(lang, "empty.sample")}
                   </button>
                 </div>
               </div>
@@ -174,11 +255,11 @@ export function BudgetApp({ initial, storageOk, onChange, onReset }: Props) {
         {tab === "expenses" ? (
           <>
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <h2 className="text-lg font-bold">Add expense</h2>
-              <form onSubmit={addExpense} className="mt-3 space-y-3" noValidate>
+              <h2 className="text-lg font-bold">{t(lang, "form.addExpense")}</h2>
+              <form onSubmit={addFromForm} className="mt-3 space-y-3" noValidate>
                 <div>
                   <label className={labelClass} htmlFor="amount">
-                    Amount (Rs)
+                    {t(lang, "form.amount")}
                   </label>
                   <input
                     id="amount"
@@ -186,7 +267,7 @@ export function BudgetApp({ initial, storageOk, onChange, onReset }: Props) {
                     type="number"
                     min="1"
                     step="1"
-                    placeholder="e.g. 150"
+                    placeholder="150"
                     value={draft.amount}
                     onChange={(e) => setDraft({ ...draft, amount: e.target.value })}
                     className={inputClass}
@@ -195,7 +276,7 @@ export function BudgetApp({ initial, storageOk, onChange, onReset }: Props) {
                 </div>
                 <div>
                   <label className={labelClass} htmlFor="category">
-                    Category
+                    {t(lang, "form.category")}
                   </label>
                   <select
                     id="category"
@@ -205,20 +286,20 @@ export function BudgetApp({ initial, storageOk, onChange, onReset }: Props) {
                   >
                     {CATEGORIES.map((c) => (
                       <option key={c} value={c}>
-                        {c}
+                        {categoryLabel(c, lang)}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div>
                   <label className={labelClass} htmlFor="note">
-                    Note <span className="font-normal text-slate-500">(optional)</span>
+                    {t(lang, "form.note")} <span className="font-normal text-slate-500">{t(lang, "form.optional")}</span>
                   </label>
                   <input
                     id="note"
                     type="text"
                     maxLength={120}
-                    placeholder="e.g. Canteen lunch"
+                    placeholder="Canteen lunch"
                     value={draft.note}
                     onChange={(e) => setDraft({ ...draft, note: e.target.value })}
                     className={inputClass}
@@ -226,7 +307,7 @@ export function BudgetApp({ initial, storageOk, onChange, onReset }: Props) {
                 </div>
                 <div>
                   <label className={labelClass} htmlFor="date">
-                    Date
+                    {t(lang, "form.date")}
                   </label>
                   <input
                     id="date"
@@ -243,19 +324,21 @@ export function BudgetApp({ initial, storageOk, onChange, onReset }: Props) {
                   </p>
                 ) : null}
                 <button type="submit" className={buttonPrimary}>
-                  Add expense
+                  {t(lang, "form.save")}
                 </button>
               </form>
             </section>
 
+            <SmsPaste prefs={prefs} onAdd={addFromSms} />
+
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
               <div className="flex items-baseline justify-between">
-                <h2 className="text-lg font-bold">Expenses</h2>
-                <span className="text-sm text-slate-600">{data.expenses.length} logged</span>
+                <h2 className="text-lg font-bold">{t(lang, "list.title")}</h2>
+                <span className="text-sm text-slate-600">{t(lang, "list.logged", { count: data.expenses.length })}</span>
               </div>
               {sortedExpenses.length === 0 ? (
                 <p className="mt-2 rounded-xl border border-dashed border-slate-300 p-4 text-center text-slate-600">
-                  No expenses yet. Add your first one above, or load sample data from the Home tab.
+                  {t(lang, "list.empty")}
                 </p>
               ) : (
                 <ul className="mt-3 divide-y divide-slate-100">
@@ -263,7 +346,7 @@ export function BudgetApp({ initial, storageOk, onChange, onReset }: Props) {
                     <li key={expense.id} className="flex items-center justify-between gap-3 py-2.5">
                       <div className="min-w-0">
                         <p className="truncate font-semibold">
-                          {expense.category}
+                          {categoryLabel(expense.category, lang)}
                           {expense.note ? <span className="font-normal text-slate-600"> · {expense.note}</span> : null}
                         </p>
                         <p className="text-sm text-slate-500">{formatDate(expense.date)}</p>
@@ -273,7 +356,10 @@ export function BudgetApp({ initial, storageOk, onChange, onReset }: Props) {
                         <button
                           type="button"
                           onClick={() => deleteExpense(expense.id)}
-                          aria-label={`Delete ${expense.category} expense of ${formatINR(expense.amount)}`}
+                          aria-label={t(lang, "list.delete", {
+                            category: categoryLabel(expense.category, lang),
+                            amount: formatINR(expense.amount),
+                          })}
                           className="flex h-12 w-12 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-lg text-red-700 active:bg-red-100"
                         >
                           ✕
@@ -290,12 +376,12 @@ export function BudgetApp({ initial, storageOk, onChange, onReset }: Props) {
         {tab === "settings" ? (
           <>
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <h2 className="text-lg font-bold">Setup</h2>
-              <p className="text-sm text-slate-600">Saved on this device only. No account needed.</p>
+              <h2 className="text-lg font-bold">{t(lang, "setup.title")}</h2>
+              <p className="text-sm text-slate-600">{t(lang, "setup.hint")}</p>
               <div className="mt-3 space-y-3">
                 <div>
                   <label className={labelClass} htmlFor="pocket">
-                    Monthly pocket money (Rs)
+                    {t(lang, "setup.pocket")}
                   </label>
                   <input
                     id="pocket"
@@ -310,7 +396,7 @@ export function BudgetApp({ initial, storageOk, onChange, onReset }: Props) {
                 </div>
                 <div>
                   <label className={labelClass} htmlFor="target">
-                    Savings target (Rs)
+                    {t(lang, "setup.target")}
                   </label>
                   <input
                     id="target"
@@ -327,24 +413,27 @@ export function BudgetApp({ initial, storageOk, onChange, onReset }: Props) {
             </section>
 
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <h2 className="text-lg font-bold">Spending limit per category</h2>
-              <p className="text-sm text-slate-600">Optional. Leave blank for no limit.</p>
+              <h2 className="text-lg font-bold">{t(lang, "setup.limits")}</h2>
+              <p className="text-sm text-slate-600">{t(lang, "setup.limitsHint")}</p>
               <div className="mt-3 space-y-3">
                 {CATEGORIES.map((category) => {
                   const spent = summary.byCategory.find((c) => c.category === category)?.amount ?? 0;
                   return (
                     <div key={category}>
                       <label className={labelClass} htmlFor={`limit-${category}`}>
-                        {category} <span className="font-normal text-slate-500">· spent {formatINR(spent)}</span>
+                        {categoryLabel(category, lang)}{" "}
+                        <span className="font-normal text-slate-500">
+                          · {t(lang, "setup.spent", { amount: formatINR(spent) })}
+                        </span>
                       </label>
                       <input
                         id={`limit-${category}`}
                         type="number"
                         inputMode="numeric"
                         min="0"
-                        placeholder="No limit"
+                        placeholder={t(lang, "setup.noLimit")}
                         value={data.settings.categoryLimits[category] ?? ""}
-                        onChange={(e) => updateLimit(category, e.target.value)}
+                        onChange={(e) => updateLimit("categoryLimits", category, e.target.value)}
                         className={inputClass}
                       />
                     </div>
@@ -354,37 +443,64 @@ export function BudgetApp({ initial, storageOk, onChange, onReset }: Props) {
             </section>
 
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <h2 className="text-lg font-bold">Data</h2>
+              <h2 className="text-lg font-bold">{t(lang, "setup.weekly")}</h2>
+              <p className="text-sm text-slate-600">{t(lang, "setup.weeklyHint")}</p>
+              <div className="mt-3 space-y-3">
+                {CATEGORIES.map((category) => (
+                  <div key={category}>
+                    <label className={labelClass} htmlFor={`weekly-${category}`}>
+                      {categoryLabel(category, lang)}
+                    </label>
+                    <input
+                      id={`weekly-${category}`}
+                      type="number"
+                      inputMode="numeric"
+                      min="0"
+                      placeholder={t(lang, "setup.noLimit")}
+                      value={data.settings.weeklyLimits?.[category] ?? ""}
+                      onChange={(e) => updateLimit("weeklyLimits", category, e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <DisplaySettings prefs={prefs} onPrefsChange={changePrefs} />
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <h2 className="text-lg font-bold">{t(lang, "setup.data")}</h2>
               <div className="mt-3 space-y-2">
                 <button type="button" onClick={loadSample} className={buttonSecondary}>
-                  Load sample data (15 expenses)
+                  {t(lang, "setup.loadSample")}
                 </button>
+                <CsvTools expenses={data.expenses} prefs={prefs} onImport={importCsv} />
                 {!confirmReset ? (
                   <button
                     type="button"
                     onClick={() => setConfirmReset(true)}
                     className="w-full rounded-xl border-2 border-red-300 bg-red-50 px-4 py-3 font-semibold text-red-800 active:bg-red-100"
                   >
-                    Reset all data
+                    {t(lang, "setup.reset")}
                   </button>
                 ) : (
                   <div className="rounded-xl border-2 border-red-300 bg-red-50 p-3">
-                    <p className="font-semibold text-red-900">Delete all expenses and settings?</p>
-                    <p className="mt-1 text-sm text-red-800">This cannot be undone.</p>
+                    <p className="font-semibold text-red-900">{t(lang, "setup.resetConfirm")}</p>
+                    <p className="mt-1 text-sm text-red-800">{t(lang, "setup.resetWarning")}</p>
                     <div className="mt-3 flex flex-col gap-2">
                       <button
                         type="button"
                         onClick={resetAll}
                         className="w-full rounded-xl bg-red-700 px-4 py-3 font-bold text-white active:bg-red-800"
                       >
-                        Yes, reset everything
+                        {t(lang, "setup.resetYes")}
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmReset(false)}
                         className="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 font-semibold active:bg-slate-50"
                       >
-                        Cancel
+                        {t(lang, "setup.cancel")}
                       </button>
                     </div>
                   </div>
@@ -393,22 +509,20 @@ export function BudgetApp({ initial, storageOk, onChange, onReset }: Props) {
             </section>
           </>
         ) : null}
+
+        {tab === "about" ? <AboutContent prefs={prefs} /> : null}
       </main>
 
-      <footer className="mt-6 text-center text-sm text-slate-500">
-        Demo uses made-up data. Not financial advice.
-      </footer>
+      <footer className="mt-6 text-center text-sm text-slate-500">{t(lang, "footer.note")}</footer>
 
-      <nav
-        aria-label="Main tabs"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 backdrop-blur"
-      >
+      <nav aria-label="Main tabs" className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex w-full max-w-xl">
           {(
             [
-              { id: "home", label: "Home", icon: "⌂" },
-              { id: "expenses", label: "Expenses", icon: "₹" },
-              { id: "settings", label: "Setup", icon: "⚙" },
+              { id: "home", label: "nav.home", icon: "⌂" },
+              { id: "expenses", label: "nav.expenses", icon: "₹" },
+              { id: "settings", label: "nav.setup", icon: "⚙" },
+              { id: "about", label: "nav.about", icon: "?" },
             ] as { id: Tab; label: string; icon: string }[]
           ).map((item) => (
             <button
@@ -423,7 +537,7 @@ export function BudgetApp({ initial, storageOk, onChange, onReset }: Props) {
               <span aria-hidden className="text-xl leading-none">
                 {item.icon}
               </span>
-              {item.label}
+              {t(lang, item.label)}
             </button>
           ))}
         </div>
@@ -437,6 +551,8 @@ export function BudgetApp({ initial, storageOk, onChange, onReset }: Props) {
           {toast}
         </div>
       ) : null}
+
+      {showOnboarding ? <Onboarding prefs={prefs} onDone={dismissOnboarding} /> : null}
     </div>
   );
 }
