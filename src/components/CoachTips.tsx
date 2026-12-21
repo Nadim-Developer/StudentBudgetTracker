@@ -1,7 +1,8 @@
 import type { Tip } from "@/lib/tips";
 import { t } from "@/lib/i18n";
 import type { L10nProps } from "./l10n";
-import { Card, CardTitle } from "./Card";
+import { Section } from "./Section";
+import { BUTTON } from "./ui";
 import { TONE_CLASSES } from "./tone";
 
 export function CoachTips({
@@ -16,9 +17,11 @@ export function CoachTips({
 } & L10nProps) {
   const { lang } = prefs;
   return (
-    <Card>
-      <div className="flex items-start justify-between gap-2">
-        <CardTitle hint={t(lang, "tips.hint")}>{t(lang, "tips.title")}</CardTitle>
+    <Section
+      title={t(lang, "tips.title")}
+      hint={t(lang, "tips.hint")}
+      icon="sparkle"
+      action={
         <span
           className={`shrink-0 rounded-full px-2 py-1 text-xs font-semibold ${
             source === "ai" ? "bg-violet-100 text-violet-800" : "bg-slate-100 text-slate-700"
@@ -26,8 +29,9 @@ export function CoachTips({
         >
           {source === "ai" ? t(lang, "tips.ai") : t(lang, "tips.offline")}
         </span>
-      </div>
-      <ul className="mt-3 space-y-3">
+      }
+    >
+      <ul className="space-y-3">
         {tips.map((tip) => (
           <li key={tip.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
             <p className="flex items-center gap-2 font-semibold">
@@ -39,14 +43,10 @@ export function CoachTips({
         ))}
       </ul>
       {onAskPlan ? (
-        <button
-          type="button"
-          onClick={onAskPlan}
-          className="mt-3 w-full rounded-xl border-2 border-emerald-700 px-4 py-3 font-semibold text-emerald-800 active:bg-emerald-50"
-        >
+        <button type="button" onClick={onAskPlan} className={`${BUTTON.secondary} mt-3 border-emerald-700 text-emerald-800`}>
           {t(lang, "tips.askPlan")}
         </button>
       ) : null}
-    </Card>
+    </Section>
   );
 }

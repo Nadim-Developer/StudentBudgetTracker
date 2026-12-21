@@ -34,6 +34,8 @@ import { WhatIfCard } from "./WhatIfCard";
 import { SubscriptionAudit } from "./SubscriptionAudit";
 import { TemplatePicker } from "./TemplatePicker";
 import { BackupTools } from "./BackupTools";
+import { Icon, type IconName } from "./Icon";
+import { Logo } from "./Logo";
 
 type Tab = "home" | "expenses" | "settings" | "about";
 
@@ -261,15 +263,17 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 pb-28 pt-5 md:px-8 md:pb-10">
-      <header className="mb-4 flex flex-col gap-2 md:mb-6 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-wide text-emerald-700">{t(lang, "appName")}</p>
-          <h1 className="mt-1 text-2xl font-extrabold leading-tight md:text-3xl">{t(lang, "tagline")}</h1>
-          <p className="mt-1 text-[15px] text-slate-600">
-            {t(lang, "subtitle", { money: formatINR(summary.pocketMoney), days: daysLeftInMonth() })}
-          </p>
+      <header className="mb-4 flex flex-col gap-3 md:mb-6 md:flex-row md:items-center md:justify-between">
+        <div className="min-w-0">
+          <Logo
+            size={48}
+            withText
+            subtitle={t(lang, "subtitle", { money: formatINR(summary.pocketMoney), days: daysLeftInMonth() })}
+          />
+          <h1 className="mt-3 text-xl font-bold leading-tight text-slate-700 md:text-2xl">{t(lang, "tagline")}</h1>
         </div>
-        <p className="hidden rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 md:block">
+        <p className="hidden shrink-0 items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 md:flex">
+          <Icon name="calendar" size={16} />
           {new Date().toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", {
             weekday: "short",
             day: "numeric",
@@ -289,6 +293,7 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
       <main className="flex-1 space-y-4 lg:columns-2 lg:gap-4 lg:space-y-0 [&>*]:break-inside-avoid [&>*]:mb-4 lg:[&>*:last-child]:mb-0">
         {tab === "home" ? (
           <>
+            {/* Hierarchy: status first, then insights, then tools, then secondary. */}
             <AlertsBanner alerts={alerts} lang={lang} />
             <DashboardCards summary={summary} prefs={prefs} />
             <SmartInsights summary={summary} expenses={data.expenses} prefs={prefs} />
@@ -296,16 +301,16 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
             <SpendingCharts summary={summary} prefs={prefs} />
             <CoachTips tips={tips} source="rules" prefs={prefs} onAskPlan={() => setPlanOpen(true)} />
             {planOpen ? <SavingsPlanView plan={plan} prefs={prefs} /> : null}
-            <AffordCheck summary={summary} categoryLimits={data.settings.categoryLimits} prefs={prefs} />
-            <WhatIfCard summary={summary} prefs={prefs} />
-            <AiCoach summary={summary} categoryLimits={data.settings.categoryLimits} prefs={prefs} />
-            <SubscriptionAudit expenses={data.expenses} prefs={prefs} />
             <GoalsCard
               goals={data.settings.goals}
               monthlyTarget={data.settings.savingsTarget}
               prefs={prefs}
               onChange={setGoals}
             />
+            <AffordCheck summary={summary} categoryLimits={data.settings.categoryLimits} prefs={prefs} />
+            <WhatIfCard summary={summary} prefs={prefs} />
+            <AiCoach summary={summary} categoryLimits={data.settings.categoryLimits} prefs={prefs} />
+            <SubscriptionAudit expenses={data.expenses} prefs={prefs} />
             {data.expenses.length === 0 ? (
               <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white p-5 text-center">
                 <p className="text-lg font-bold">{t(lang, "empty.title")}</p>
@@ -508,9 +513,9 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
                             category: categoryLabel(expense.category, lang),
                             amount: formatINR(expense.amount),
                           })}
-                          className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-300 bg-slate-50 text-lg active:bg-slate-100"
+                          className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-300 bg-slate-50 text-slate-700 transition-colors hover:bg-slate-100"
                         >
-                          ✎
+                          <Icon name="pencil" size={18} />
                         </button>
                         <button
                           type="button"
@@ -519,9 +524,9 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
                             category: categoryLabel(expense.category, lang),
                             amount: formatINR(expense.amount),
                           })}
-                          className="flex h-12 w-12 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-lg text-red-700 active:bg-red-100"
+                          className="flex h-12 w-12 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-700 transition-colors hover:bg-red-100"
                         >
-                          ✕
+                          <Icon name="trash" size={18} />
                         </button>
                       </div>
                     </li>
@@ -685,26 +690,25 @@ export function BudgetApp({ initial, storageOk, initialPrefs, onChange, onReset 
         <div className="mx-auto flex w-full max-w-6xl gap-1 md:justify-start">
           {(
             [
-              { id: "home", label: "nav.home", icon: "⌂" },
-              { id: "expenses", label: "nav.expenses", icon: "₹" },
-              { id: "settings", label: "nav.setup", icon: "⚙" },
-              { id: "about", label: "nav.about", icon: "?" },
-            ] as { id: Tab; label: string; icon: string }[]
+              { id: "home", label: "nav.home", icon: "home" },
+              { id: "expenses", label: "nav.expenses", icon: "wallet" },
+              { id: "settings", label: "nav.setup", icon: "settings" },
+              { id: "about", label: "nav.about", icon: "info" },
+            ] as { id: Tab; label: string; icon: IconName }[]
           ).map((item) => (
             <button
               key={item.id}
               type="button"
               aria-current={tab === item.id ? "page" : undefined}
               onClick={() => setTab(item.id)}
-              className={`flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-2.5 text-sm font-semibold md:flex-none md:flex-row md:gap-2 md:px-5 ${
+              className={`flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-2.5 text-sm font-semibold transition-colors md:flex-none md:flex-row md:gap-2 md:px-5 ${
                 tab === item.id
                   ? "text-emerald-700 md:bg-emerald-50 md:text-emerald-900"
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              <span aria-hidden className="text-xl leading-none">
-                {item.icon}
-              </span>
+              <Icon name={item.icon} size={22} className="md:hidden" />
+              <Icon name={item.icon} size={18} className="hidden md:block" />
               {t(lang, item.label)}
             </button>
           ))}

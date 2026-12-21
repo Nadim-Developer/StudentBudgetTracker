@@ -2,6 +2,24 @@
 
 @theme {
   --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
+
+  /* Design tokens: one accent, calm neutrals, three radii, two shadows. */
+  --color-accent: #047857;
+  --color-accent-soft: #ecfdf5;
+  --color-accent-strong: #065f46;
+  --color-surface: #ffffff;
+  --color-canvas: #f8fafc;
+  --color-ink: #0f172a;
+  --color-ink-muted: #475569;
+
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.04);
+  --shadow-float: 0 10px 25px -5px rgb(15 23 42 / 0.15);
+
+  --text-display: 1.75rem;
+  --text-stat: 1.5rem;
 }
 
 html {

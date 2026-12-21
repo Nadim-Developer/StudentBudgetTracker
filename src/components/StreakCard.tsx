@@ -2,16 +2,21 @@ import type { StreakResult } from "@/lib/streaks";
 import { formatINR } from "@/lib/money";
 import { t } from "@/lib/i18n";
 import type { L10nProps } from "./l10n";
-import { Card, CardTitle } from "./Card";
+import { Section } from "./Section";
+import { Icon } from "./Icon";
 
 export function StreakCard({ result, prefs }: { result: StreakResult } & L10nProps) {
   const { lang } = prefs;
   return (
-    <Card tone={result.streak >= 3 ? "green" : "neutral"}>
-      <CardTitle hint={t(lang, "streaks.hint")}>{t(lang, "streaks.title")}</CardTitle>
-      <div className="mt-3 flex items-center gap-3">
-        <span aria-hidden className="text-3xl">
-          🔥
+    <Section title={t(lang, "streaks.title")} hint={t(lang, "streaks.hint")} icon="flame">
+      <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+        <span
+          aria-hidden
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${
+            result.streak >= 3 ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-600"
+          }`}
+        >
+          <Icon name="flame" size={24} />
         </span>
         <div>
           <p className="text-xl font-extrabold">{t(lang, "streaks.count", { days: result.streak })}</p>
@@ -40,6 +45,6 @@ export function StreakCard({ result, prefs }: { result: StreakResult } & L10nPro
           </li>
         ))}
       </ul>
-    </Card>
+    </Section>
   );
 }
